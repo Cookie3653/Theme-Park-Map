@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>日本中心の世界地図（メルカトル図法）</title>
+<style>
+:root{--bg:#cfe8f7;--bg2:#eaf5ff;--water:#b4d9f0;--land:#f6efdc;--line:#8a826a;--grid:rgba(50,90,130,.25);--fg:#1c2a36;--panel:rgba(255,255,255,.6);--accent:#ff3d5a;--glow:rgba(255,61,90,.55);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07121f;--bg2:#12324d;--water:#0a1b2d;--land:#27364a;--line:#6fb3d9;--grid:rgba(120,190,240,.16);--fg:#e8f1f8;--panel:rgba(16,28,42,.55);--glow:rgba(255,61,90,.7)}}
+:root[data-theme="dark"]{--bg:#07121f;--bg2:#12324d;--water:#0a1b2d;--land:#27364a;--line:#6fb3d9;--grid:rgba(120,190,240,.16);--fg:#e8f1f8;--panel:rgba(16,28,42,.55);--glow:rgba(255,61,90,.7)}
+html,body{height:100%;margin:0;color:var(--fg);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+body{background:linear-gradient(135deg,var(--bg),var(--bg2),var(--bg));background-size:300% 300%;animation:flow 20s ease-in-out infinite}
+@keyframes flow{50%{background-position:100% 100%}}
+#wrap{position:relative;height:100%}
+#wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,10,30,.35));animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;animation:intro 1.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes intro{from{opacity:0;transform:scale(1.15) rotate(-1deg);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
+canvas.drag{cursor:grabbing}
+#title,#hint,#ui button{background:var(--panel);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);border:1px solid rgba(255,255,255,.3);box-shadow:0 8px 28px rgba(0,0,0,.2);color:var(--fg)}
+#title{position:absolute;top:12px;left:12px;z-index:2;padding:8px 16px;border-radius:99px;font-weight:800;letter-spacing:.12em;font-size:14px;animation:slideL .9s .5s cubic-bezier(.2,.9,.3,1.2) both}
+#title span{background:linear-gradient(90deg,var(--fg),var(--accent),var(--fg));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes slideL{from{opacity:0;transform:translateX(-40px)}}
+#ui{position:absolute;top:12px;right:12px;z-index:2;display:flex;flex-direction:column;gap:8px}
+#ui button{width:42px;height:42px;border-radius:14px;font-size:20px;cursor:pointer;transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s,border-color .25s;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+#ui button:nth-child(1){animation-delay:.8s}#ui button:nth-child(2){animation-delay:.92s}#ui button:nth-child(3){animation-delay:1.04s}
+@keyframes pop{from{opacity:0;transform:scale(.3) translateX(30px)}}
+#ui button:hover{transform:scale(1.14) translateX(-3px);border-color:var(--accent);box-shadow:0 0 18px var(--glow)}
+#ui button:active{transform:scale(.88)}
+#hint{position:absolute;left:12px;bottom:12px;z-index:2;padding:8px 14px;border-radius:12px;font-size:12px;animation:rise .8s 1.3s both,away 1.2s 9s forwards}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+@keyframes away{to{opacity:0;transform:translateY(10px)}}
+@keyframes ping{to{transform:scale(5);opacity:0}}
+@keyframes float{50%{transform:translateY(-5px)}}
+.ping{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid var(--accent);pointer-events:none;animation:ping .8s ease-out forwards}
+
+#ui button:nth-child(4){animation-delay:1.16s}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.pk{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+.pk button{position:absolute;left:-22px;top:-22px;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--c);background:var(--panel);box-shadow:0 0 16px var(--c);pointer-events:auto;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1);animation:drop .8s cubic-bezier(.3,1.6,.5,1) var(--d) both}
+.pk button:hover,.pk.on button{transform:scale(1.25)}
+.pk button::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--c);animation:ring 2.4s ease-out infinite;pointer-events:none}
+.pk img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.pk span{display:grid;place-items:center;height:100%;font-weight:800;color:var(--c)}
+.pk .nm{position:absolute;left:0;top:30px;transform:translateX(-50%);white-space:nowrap;font:700 12px/1 system-ui;padding:5px 11px;border-radius:99px;background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--fg);opacity:0;transition:opacity .3s;pointer-events:none}
+.pk{transition:opacity .25s}
+.pk.hide{opacity:0}.pk.hide button{pointer-events:none}
+.pk.on{z-index:2}
+.cl{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;opacity:0;transition:opacity .25s;z-index:1}
+.cl.show{opacity:1}
+.cl button{position:absolute;left:-20px;top:-20px;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--c);color:#fff;font:800 15px system-ui;box-shadow:0 0 18px var(--c);cursor:pointer;pointer-events:none;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.cl.show button{pointer-events:auto}
+.cl button:hover{transform:scale(1.2)}
+.cl button::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--c);animation:ring 2.4s ease-out infinite;pointer-events:none}
+.pk button:hover+.nm,.pk.on .nm{opacity:1}
+@keyframes drop{from{opacity:0;transform:translateY(-50px) scale(.2)}}
+@keyframes ring{to{transform:scale(2.2);opacity:0}}
+#card{position:absolute;z-index:3;right:12px;bottom:12px;width:min(390px,calc(100% - 24px));max-height:58%;display:flex;flex-direction:column;box-sizing:border-box;padding:16px;border-radius:22px;background:var(--panel);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 40px rgba(0,0,0,.28);color:var(--fg);transform:translateY(40px) scale(.95);opacity:0;visibility:hidden;transition:transform .55s cubic-bezier(.2,.9,.3,1.2),opacity .35s,visibility .35s}
+#card.open{transform:none;opacity:1;visibility:visible}
+#card .hd{display:flex;gap:12px;align-items:center;margin:0 28px 10px 0}
+#ci{width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--c)}
+#card h2{margin:0 0 5px;font-size:17px;line-height:1.3}
+#ct{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;color:#fff;background:var(--c)}
+#cd{overflow:auto;font-size:13px;line-height:1.8;padding-right:4px}
+#card .ft{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+#card small{opacity:.7;font-size:11px}
+#cl{padding:8px 14px;border-radius:99px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:12px;transition:transform .2s,box-shadow .2s}
+#cl:hover{transform:translateY(-2px);box-shadow:0 6px 16px var(--glow)}
+#cx{position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--fg);font-size:20px;cursor:pointer;transition:transform .3s,background .2s}
+#cx:hover{transform:rotate(90deg);background:rgba(128,128,128,.25)}
+#toast{position:absolute;top:64px;left:50%;z-index:4;max-width:calc(100% - 24px);padding:8px 16px;border-radius:99px;font-size:12px;background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.3);transform:translate(-50%,-20px);opacity:0;pointer-events:none;transition:.4s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c"></canvas>
+<div id="title"><span>THEMEPARKS MAP</span></div>
+<div id="pins"></div>
+<div id="ui"><button id="zi" title="拡大">＋</button><button id="zo" title="縮小">－</button><button id="rs" title="リセット">⌂</button></div>
+<div id="hint">ホイール：ズーム ／ ドラッグ：移動 ／ ピン・数字をクリック</div>
+<aside id="card"><button id="cx" aria-label="閉じる">×</button><div class="hd"><img id="ci" alt=""><div><h2 id="cn"></h2><span id="ct"></span></div></div><div id="cd"></div><div class="ft"><a id="cl" target="_blank" rel="noopener noreferrer">公式サイト ↗</a><small id="cc"></small></div></aside>
+<div id="toast"></div>
+</div>
+<script>
+// 簡易な大陸・島の輪郭 [経度,緯度]（粗いデータ）
+const LAND=[
+[[-9,43],[-9,37],[-5,36],[0,38],[3,43],[8,44],[12,42],[16,38],[18,40],[13,45],[19,42],[23,37],[26,40],[29,41],[36,36],[35,32],[34,29],[38,22],[43,13],[45,13],[52,16],[57,19],[59,22],[56,26],[51,25],[50,30],[48,30],[52,28],[57,26],[62,25],[67,25],[73,20],[77,8],[80,13],[80,16],[87,21],[92,22],[94,17],[98,16],[98,8],[101,3],[104,1],[103,10],[106,10],[109,12],[106,20],[110,21],[120,26],[122,30],[119,35],[122,37],[118,38],[122,40],[126,38],[126,35],[129,35],[129,41],[132,43],[135,48],[140,52],[141,57],[150,59],[156,62],[163,60],[156,57],[156,51],[160,54],[163,58],[170,60],[180,65],[190,66],[180,69],[170,70],[160,70],[140,72],[130,71],[113,74],[105,78],[95,76],[80,73],[70,73],[68,69],[60,69],[44,68],[40,66],[33,69],[30,70],[25,71],[15,68],[6,62],[5,59],[10,59],[12,56],[14,56],[19,60],[17,62],[21,65],[25,65],[22,60],[30,60],[22,57],[20,55],[14,54],[9,54],[8,57],[8,54],[4,52],[2,51],[-2,49],[-4,48],[-1,46],[-2,43]],
+[[-6,36],[10,37],[11,33],[20,31],[32,31],[34,28],[38,21],[43,12],[51,12],[48,5],[40,-3],[40,-10],[35,-20],[33,-26],[28,-33],[20,-35],[18,-32],[12,-17],[13,-8],[9,-1],[9,4],[4,6],[-5,5],[-13,8],[-17,14],[-17,21],[-13,28],[-9,32]],
+[[-168,66],[-165,68],[-156,71],[-140,70],[-125,70],[-95,72],[-85,69],[-80,63],[-94,59],[-92,57],[-82,55],[-79,51],[-78,62],[-70,60],[-64,60],[-60,55],[-56,52],[-66,50],[-64,46],[-70,44],[-70,41],[-75,38],[-76,35],[-81,31],[-80,25],[-83,29],[-85,30],[-90,29],[-97,27],[-97,22],[-95,19],[-90,21],[-88,18],[-88,15],[-83,15],[-83,10],[-79,9],[-77,8],[-80,7],[-84,9],[-87,13],[-92,15],[-97,16],[-105,20],[-110,24],[-115,30],[-117,33],[-121,35],[-124,40],[-124,47],[-128,51],[-134,57],[-140,60],[-148,60],[-153,57],[-160,56],[-165,54],[-158,58],[-162,60],[-166,62],[-162,64]],
+[[-77,8],[-72,12],[-62,10],[-52,5],[-50,0],[-44,-2],[-35,-5],[-39,-14],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-62,-40],[-65,-45],[-68,-50],[-69,-54],[-73,-52],[-75,-46],[-73,-37],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-77,4]],
+[[114,-22],[122,-18],[129,-15],[136,-12],[137,-16],[141,-12],[143,-14],[146,-19],[153,-26],[151,-34],[146,-39],[140,-38],[135,-34],[131,-31],[124,-34],[115,-34],[113,-26]],
+[[-73,78],[-60,82],[-30,83],[-20,80],[-20,72],[-24,70],[-40,65],[-44,60],[-50,64],[-54,70],[-58,76]],
+[[-180,-78],[-150,-77],[-100,-73],[-60,-65],[-60,-75],[-30,-72],[0,-70],[40,-68],[90,-66],[140,-67],[170,-72],[180,-78],[180,-85],[-180,-85]],
+// 日本
+[[130.9,34],[132,35.5],[135.5,35.7],[137,37],[139.5,38],[140,40.5],[141.5,41.3],[142,39.5],[141,37],[140.8,35.7],[139.8,35],[137,34.6],[135.2,33.5],[135.8,34.2],[133,34.3]],
+[[140,41.5],[140,43],[141.5,45.4],[145.5,43.3],[143,42],[141,42.5]],
+[[129.8,33],[130.8,33.9],[131.9,33.2],[131.3,31.4],[130.2,31]],
+[[132.5,33.5],[134.5,34.2],[134.5,33.5],[133,32.8]],
+// 周辺の島々
+[[142,46],[143,49],[143.5,54],[142,54]],
+[[120.2,23],[121.5,25.2],[122,24.5],[120.8,22]],
+[[120,14],[120.5,18.5],[122.2,18.5],[122,14.5],[124,13]],
+[[122,7],[125.5,9.5],[126.5,7],[125,6]],
+[[109,1],[111,2],[117,7],[119,5],[116,-4],[110,-3]],
+[[95.3,5.5],[98.5,4],[104,-1.5],[106,-6],[102,-4],[98,0]],
+[[105.5,-6.5],[114.5,-7.5],[114,-8.5],[106,-7.5]],
+[[131,-1],[135,-3.5],[141,-3],[147,-6],[150,-10],[143,-9],[138,-8],[134,-4]],
+[[172.7,-34.5],[178.5,-37.5],[175,-41.5],[173,-39]],
+[[172.5,-40.5],[174,-41.5],[171,-44.5],[168,-46.5],[166.5,-46]],
+[[-5,50],[1.5,51],[0,53],[-2,56],[-2,58],[-5,58.5],[-6,56],[-3,54],[-5,52]],
+[[-10,52],[-6,52],[-6,55],[-8,55]],
+[[-24,65],[-18,66.3],[-14,65],[-18,63.5],[-22,63.8]],
+[[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+[[80,6],[82,7.5],[80,9.8],[79.8,7]],
+[[-85,22],[-80,23],[-74,20],[-78,20]]
+];
+const WATER=[
+[[28,41.5],[28,45],[33,46],[37,45],[41,41.5],[35,42]],
+[[47,45],[53,47],[53,41],[54,37],[50,37],[49,40]]
+];
+
+const C=document.getElementById('c'), g=C.getContext('2d'), WR=document.getElementById('wrap');
+const R=Math.PI/180, TAU=Math.PI*2, L0=140;
+function my(lat){lat=Math.max(-85,Math.min(85,lat));return Math.log(Math.tan(Math.PI/4+lat*R/2));}
+let W=0,H=0,s=1,minS=1,maxS=1,X0=0,Y0=my(30),ready=false,raf=0;
+
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function clampView(){
+  X0=((X0+Math.PI)%TAU+TAU)%TAU-Math.PI;
+  const ym=my(85), half=H/(2*s);
+  Y0 = half>=ym ? 0 : Math.max(-ym+half,Math.min(ym-half,Y0));
+}
+function resize(){
+  const d=window.devicePixelRatio||1;
+  W=C.clientWidth;H=C.clientHeight;
+  C.width=W*d;C.height=H*d;g.setTransform(d,0,0,d,0,0);
+  minS=W/TAU;maxS=Math.max(minS*2,6e5);
+  if(!ready){s=minS;ready=true;}
+  s=Math.max(minS,Math.min(maxS,s));clampView();draw();
+}
+const px=(lon,k)=>((lon-L0)*R+TAU*k-X0)*s+W/2;
+const py=lat=>H/2-(my(lat)-Y0)*s;
+
+function path(polys,k){
+  for(const p of polys){
+    p.forEach(([lo,la],i)=>{const x=px(lo,k),y=py(la);i?g.lineTo(x,y):g.moveTo(x,y);});
+    g.closePath();
+  }
+}
+function draw(){
+  g.clearRect(0,0,W,H);
+  // 緯度経度グリッド
+  g.strokeStyle=css('--grid');g.lineWidth=1;g.fillStyle=css('--fg');g.font='11px system-ui';
+  const step = s>minS*12?5:(s>minS*4?10:30);
+  g.beginPath();
+  for(let k=-2;k<=2;k++)for(let lo=-180;lo<=180;lo+=step){const x=px(lo,k);if(x>=0&&x<=W){g.moveTo(x,0);g.lineTo(x,H);}}
+  for(let la=-80;la<=80;la+=step){const y=py(la);if(y>=0&&y<=H){g.moveTo(0,y);g.lineTo(W,y);}}
+  g.stroke();
+  // 陸地
+  g.beginPath();for(let k=-2;k<=2;k++)path(LAND,k);
+  g.shadowColor=css('--line');g.shadowBlur=12;g.fillStyle=css('--land');g.fill();g.shadowBlur=0;
+  g.beginPath();for(let k=-2;k<=2;k++)path(WATER,k);
+  g.fillStyle=css('--water');g.fill();
+  g.beginPath();for(let k=-2;k<=2;k++){path(LAND,k);path(WATER,k);}
+  g.strokeStyle=css('--line');g.lineWidth=1;g.stroke();
+  // 緯度ラベル・東京
+  g.fillStyle=css('--fg');
+  for(let la=-60;la<=60;la+=step<=10?step*(step===5?2:3):30){const y=py(la);if(y>12&&y<H-4)g.fillText(la+'°',4,y-3);}
+  const kk=Math.max(.4,Math.min(1,.4+.6*Math.log(s/minS)/Math.log(14)));
+  for(const q of PARKS){let tx=1e9;for(let k=-2;k<=2;k++){const x=px(q._lon,k);if(Math.abs(x-W/2)<Math.abs(tx-W/2))tx=x;}
+    q._x=tx;q._y=py(q._lat);}
+  // 画面上で近すぎるピンを1つの「数字バッジ」にまとめる
+  const th=32*kk,groups=[];
+  for(const q of PARKS){
+    const g0=groups.find(c=>Math.hypot(c.x-q._x,c.y-q._y)<th);
+    if(g0)g0.m.push(q);else groups.push({x:q._x,y:q._y,m:[q]});
+  }
+  let ci=0;
+  for(const c of groups){
+    if(c.m.length===1){const q=c.m[0];q._el.classList.remove('hide');
+      q._el.style.transform=`translate(${q._x}px,${q._y}px) scale(${kk})`;continue;}
+    c.m.forEach(q=>q._el.classList.add('hide'));
+    c.x=c.m.reduce((a,q)=>a+q._x,0)/c.m.length;c.y=c.m.reduce((a,q)=>a+q._y,0)/c.m.length;
+    const n=CL[ci]||(CL[ci]=mkCluster());ci++;
+    n._c=c;n.firstChild.textContent=c.m.length;
+    n.style.setProperty('--c',c.m.every(q=>q.type===c.m[0].type)?col(c.m[0]):TYPES.default[0]);
+    n.style.transform=`translate(${c.x}px,${c.y}px) scale(${Math.max(kk,.75)})`;n.classList.add('show');
+  }
+  for(;ci<CL.length;ci++)CL[ci].classList.remove('show');
+}
+function zoomAt(cx,cy,f){
+  cancelAnimationFrame(raf);
+  const ns=Math.max(minS,Math.min(maxS,s*f));
+  const xw=(cx-W/2)/s+X0, yw=Y0-(cy-H/2)/s;
+  s=ns;X0=xw-(cx-W/2)/s;Y0=yw+(cy-H/2)/s;
+  clampView();draw();
+}
+// ホイールズーム
+WR.addEventListener('wheel',e=>{if(e.target.closest('#card'))return;e.preventDefault();const r=C.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*0.004));},{passive:false});
+C.addEventListener('dblclick',e=>{const d=document.createElement('div');d.className='ping';d.style.left=e.offsetX+'px';d.style.top=e.offsetY+'px';WR.appendChild(d);d.onanimationend=()=>d.remove();zoomAt(e.offsetX,e.offsetY,2);});
+// ドラッグ移動（ピンチ対応）
+const pts=new Map();
+C.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);C.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});C.classList.add('drag');});
+C.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;
+  if(pts.size===1){
+    X0-=(e.clientX-p.x)/s;Y0+=(e.clientY-p.y)/s;clampView();draw();
+  }else if(pts.size===2){
+    const o=[...pts.values()],od=Math.hypot(o[0].x-o[1].x,o[0].y-o[1].y);
+    p.x=e.clientX;p.y=e.clientY;
+    const n=[...pts.values()],nd=Math.hypot(n[0].x-n[1].x,n[0].y-n[1].y);
+    const r=C.getBoundingClientRect();
+    if(od>0)zoomAt((n[0].x+n[1].x)/2-r.left,(n[0].y+n[1].y)/2-r.top,nd/od);
+    return;
+  }
+  p.x=e.clientX;p.y=e.clientY;
+});
+const end=e=>{pts.delete(e.pointerId);if(!pts.size)C.classList.remove('drag');};
+C.addEventListener('pointerup',end);C.addEventListener('pointercancel',end);
+// ボタン
+document.getElementById('zi').onclick=()=>zoomAt(W/2,H/2,1.6);
+document.getElementById('zo').onclick=()=>zoomAt(W/2,H/2,1/1.6);
+document.getElementById('rs').onclick=()=>{s=minS;X0=0;Y0=my(30);clampView();draw();};
+
+// ---- テーマパーク ----
+const $=id=>document.getElementById(id);
+const TYPES={disney:['#3b9cff','ディズニー'],universal:['#ff9f1c','ユニバーサル'],sanrio:['#ff5fa2','サンリオ'],default:['#ff3d5a','テーマパーク']};
+const PARKS_DATA=[{"id":"tdl","name":"東京ディズニーランド","type":"disney","icon":"cinderella_castle.png","latitude":35.6329,"longitude":139.8804,"officialSite":"https://www.tokyodisneyresort.jp/tdl/","description":"千葉県浦安市に位置する、日本初のディズニーテーマパーク。1983年4月15日に開業し、アメリカ国外では初めて誕生したディズニーパークとして知られる。「夢と魔法の王国」をコンセプトに、株式会社オリエンタルランドが所有・運営し、ウォルト・ディズニー・カンパニーからテーマライセンスの提供を受けている。園内はワールドバザール、アドベンチャーランド、ウエスタンランド、クリッターカントリー、ファンタジーランド、トゥーンタウン、トゥモローランドの7つのテーマランドで構成され、シンデレラ城をシンボルとしている。『美女と野獣“魔法のものがたり”』や『ビッグサンダー・マウンテン』、『スプラッシュ・マウンテン』などの人気アトラクションに加え、昼夜を彩るパレードや季節ごとのイベントも高い人気を誇る。隣接する東京ディズニーシーとともに東京ディズニーリゾートを形成し、日本を代表するテーマパークとして国内外から多くの来園者を集めている。"},{"id":"tds","name":"東京ディズニーシー","type":"disney","icon":"prometheus_volcano.png","latitude":35.6265,"longitude":139.8855,"officialSite":"https://www.tokyodisneyresort.jp/tds/","description":"千葉県浦安市に位置する、世界で唯一「海」をテーマとしたディズニーテーマパーク。2001年9月4日に開業し、東京ディズニーランドと同様に株式会社オリエンタルランドが運営している。園内はメディテレーニアンハーバー、アメリカンウォーターフロント、ポートディスカバリー、ロストリバーデルタ、アラビアンコースト、マーメイドラグーン、ミステリアスアイランド、ファンタジースプリングスの8つのテーマポートで構成され、それぞれ独自の物語や世界観を持つ。シンボルであるプロメテウス火山や『ソアリン：ファンタスティック・フライト』『センター・オブ・ジ・アース』などの人気アトラクション、美しいショーや季節限定イベントが魅力であり、世界中のディズニーファンから高い評価を受けている。"},{"id":"dlr","name":"Disneyland Park","type":"disney","icon":"sleeping_beauty_castle.png","latitude":33.8121,"longitude":-117.919,"officialSite":"https://disneyland.disney.go.com/","description":"アメリカ・カリフォルニア州アナハイムに位置する、世界初のディズニーテーマパーク。1955年7月17日にウォルト・ディズニー自身の構想によって開業し、現在も本人が完成を見届けた唯一のディズニーパークとして知られている。園内はメインストリートUSA、アドベンチャーランド、フロンティアランド、ファンタジーランド、トゥモローランドなど複数のテーマランドで構成され、眠れる森の美女の城をシンボルとしている。『パイレーツ・オブ・カリビアン』『ホーンテッドマンション』『イッツ・ア・スモールワールド』など、世界中のディズニーパークの原点となったアトラクションが数多く存在する。ディズニーの歴史と伝統を感じられる特別な存在として、世界中から観光客が訪れている。"},{"id":"dca","name":"Disney California Adventure Park","type":"disney","icon":"carthay_circle.png","latitude":33.8056,"longitude":-117.9189,"officialSite":"https://disneyland.disney.go.com/destinations/disney-california-adventure/","description":"アメリカ・カリフォルニア州アナハイムに位置するディズニーテーマパークで、2001年2月8日に開業した。カリフォルニア州の自然や文化、映画産業をテーマとして設計され、ディズニーランド・パークに隣接している。エントランスには映画『白雪姫』のプレミア上映が行われた歴史的建築物を再現したカーセイ・サークル・シアターが建ち、パークの象徴となっている。『カーズ』の世界を再現したカーズランドや、アベンジャーズ・キャンパス、ピクサー・ピアなど人気エリアを備え、映画やアニメーションの世界を最新技術で体験できるアトラクションが充実している。"},{"id":"mk","name":"Magic Kingdom","type":"disney","icon":"cinderella_castle_magic_kingdom.png","latitude":28.4177,"longitude":-81.5812,"officialSite":"https://disneyworld.disney.go.com/destinations/magic-kingdom/","description":"アメリカ・フロリダ州のウォルト・ディズニー・ワールド・リゾートに位置するテーマパークで、1971年10月1日に開業した。シンデレラ城をシンボルとし、世界で最も来園者数の多いテーマパークの一つとして知られる。園内はメインストリートUSA、アドベンチャーランド、フロンティアランド、リバティースクエア、ファンタジーランド、トゥモローランドの6つのエリアで構成されている。『スペース・マウンテン』『ホーンテッドマンション』『セブン・ドワーフ・マイン・トレイン』など数多くの人気アトラクションを備え、壮大なパレードや花火ショーも開催される。ウォルト・ディズニー・ワールドを象徴する存在として、世界中から多くのゲストが訪れている。"},{"id":"epcot","name":"EPCOT","type":"disney","icon":"spaceship_earth.png","latitude":28.3747,"longitude":-81.5494,"officialSite":"https://disneyworld.disney.go.com/destinations/epcot/","description":"アメリカ・フロリダ州のウォルト・ディズニー・ワールド・リゾート内に位置するテーマパーク。1982年10月1日に開業し、未来技術や世界各国の文化をテーマとする独自性の高いパークとして誕生した。シンボルである巨大な球体建築『スペースシップ・アース』は、ディズニーを代表するランドマークの一つとなっている。園内はワールド・セレブレーション、ワールド・ディスカバリー、ワールド・ネイチャー、ワールド・ショーケースの4つのエリアで構成され、各国の文化や食を体験できるパビリオンが並ぶ。最新技術を活用したアトラクションや国際色豊かなイベントが特徴であり、他のディズニーパークとは異なる学びとエンターテインメントを融合した体験を提供している。"},{"id":"hs","name":"Disney's Hollywood Studios","type":"disney","icon":"tower_of_terror.png","latitude":28.3574,"longitude":-81.5589,"officialSite":"https://disneyworld.disney.go.com/destinations/hollywood-studios/","description":"アメリカ・フロリダ州のウォルト・ディズニー・ワールド・リゾート内に位置するテーマパーク。1989年5月1日に「Disney-MGM Studios」として開業し、2008年に現在の名称へ変更された。映画やテレビ、アニメーション制作の舞台裏をテーマとして発展し、現在ではディズニー映画や人気作品の世界を体験できるエンターテインメント色の強いパークとなっている。シンボルのハリウッド・タワー・ホテルには人気アトラクション『トワイライトゾーン・タワー・オブ・テラー』が設置されているほか、『スター・ウォーズ：ギャラクシーズ・エッジ』『トイ・ストーリーランド』など世界的人気エリアも備える。映画の世界へ入り込んだような臨場感あふれる体験が楽しめることから、多くの映画ファンやディズニーファンが訪れる人気テーマパークとなっている。"},{"id":"ak","name":"Disney's Animal Kingdom","type":"disney","icon":"tree_of_life.png","latitude":28.3553,"longitude":-81.5908,"officialSite":"https://disneyworld.disney.go.com/destinations/animal-kingdom/","description":"アメリカ・フロリダ州のウォルト・ディズニー・ワールド・リゾート内に位置するテーマパークで、1998年4月22日のアースデイに開業した。自然環境や野生動物の保護、冒険をテーマとしており、実際の動物園とテーマパークを融合させた世界でも珍しい施設である。シンボルとなる高さ約44メートルの『ツリー・オブ・ライフ』には300種類以上の動物が彫刻されている。アフリカやアジアを再現したエリアでは本格的なサファリ体験が楽しめるほか、『アバター』シリーズをテーマとした『パンドラ：ザ・ワールド・オブ・アバター』は最先端技術を活用した人気エリアとして高い評価を受けている。エンターテインメントと自然保護の理念を融合したディズニーならではのテーマパークである。"},{"id":"dlp","name":"Disneyland Park","type":"disney","icon":"le_chateau_de_la_belle_au_bois_dormant.png","latitude":48.8708,"longitude":2.7798,"officialSite":"https://www.disneylandparis.com/","description":"フランス・マルヌ＝ラ＝ヴァレに位置する、ヨーロッパ唯一のディズニーテーマパーク。1992年4月12日にユーロ・ディズニーランドとして開業し、現在はディズニーランド・パリの中心施設となっている。シンボルである『眠れる森の美女の城』はヨーロッパの古城や童話の世界観を取り入れた華やかなデザインで、世界のディズニーキャッスルの中でも特に美しい建築として知られる。園内はファンタジーランドやアドベンチャーランドなど5つのテーマランドで構成され、ヨーロッパ独自の演出やアトラクション、ショーが楽しめる。フランスをはじめヨーロッパ各国から多くの観光客が訪れる世界有数のテーマパークであり、ディズニー作品の世界を優雅な雰囲気の中で体験できる。"},{"id":"wdsp","name":"Disney Adventure World","type":"disney","icon":"world_premiere.png","latitude":48.8683,"longitude":2.7816,"officialSite":"https://www.disneylandparis.com/","description":"フランス・マルヌ＝ラ＝ヴァレのディズニーランド・パリ・リゾート内に位置するテーマパーク。2002年3月16日に開業し、映画やアニメーション、テレビ番組制作の舞台裏をテーマとして誕生した。開業当初は映画スタジオを再現した施設として整備され、象徴である「Earffel Tower」が親しまれてきたが、その後は『アベンジャーズ・キャンパス』や『トイ・ストーリー・プレイランド』などの大型エリアが加わり、大規模なリニューアルが進められている。現在は『Disney Adventure World』へのリブランドが進行しており、映画制作の舞台裏だけでなく、ディズニーやピクサー、マーベル作品の世界へ没入できる次世代型テーマパークへと進化を続けている。"},{"id":"hkdl","name":"Hong Kong Disneyland","type":"disney","icon":"castle_of_magical_dreams.png","latitude":22.313,"longitude":114.0413,"officialSite":"https://www.hongkongdisneyland.com/","description":"香港・ランタオ島に位置するディズニーテーマパークで、2005年9月12日に開業した。中国文化や風水の考え方を取り入れた設計が特徴で、アジア市場を意識した独自のパーク運営が行われている。当初は眠れる森の美女の城がシンボルであったが、2020年には世界初となる複数のディズニープリンセスをテーマにした『キャッスル・オブ・マジカル・ドリーム』へ全面改装された。『ワールド・オブ・フローズン』や『ミスティック・マナー』など、このパークだけで体験できるオリジナルアトラクションも多く、比較的コンパクトながら高い満足度を誇る。香港を代表する観光スポットとして世界中から多くの来園者を迎えている。"},{"id":"shdr","name":"Shanghai Disneyland","type":"disney","icon":"enchanted_storybook_castle.png","latitude":31.1434,"longitude":121.657,"officialSite":"https://www.shanghaidisneyresort.com/","description":"中国・上海市浦東新区に位置する、中国本土初のディズニーテーマパーク。2016年6月16日に開業し、「本物のディズニー、そして中国らしさ」をコンセプトとして建設された。シンボルである『エンチャンテッド・ストーリーブック・キャッスル』は、すべてのディズニープリンセスをテーマにした世界最大級のディズニーキャッスルである。園内には『トロン・ライトサイクル・パワーラン』や『ズートピア』エリアなど最先端技術を取り入れたアトラクションが多数導入されており、最新世代のディズニーパークとして高い評価を受けている。中国文化を随所に取り入れた建築やショーも特徴であり、世界中から多くの観光客が訪れる国際的なテーマパークとなっている。"},{"id":"usj","name":"Universal Studios Japan","type":"universal","icon":"universal_globe_japan.png","latitude":34.6654,"longitude":135.4323,"officialSite":"https://www.usj.co.jp/","description":"大阪府大阪市此花区に位置する、日本初のユニバーサル・スタジオ・テーマパーク。2001年3月31日に開業し、ハリウッド映画の世界を体験できる施設として誕生した。近年は映画作品に加え、日本のゲームやアニメとのコラボレーションにも積極的に取り組み、『スーパー・ニンテンドー・ワールド』や『ウィザーディング・ワールド・オブ・ハリー・ポッター』など世界的に人気の高いエリアを展開している。『マリオカート ～クッパの挑戦状～』『ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー』『ジュラシック・パーク・ザ・ライド』など数多くの人気アトラクションを備え、季節限定イベントやハロウィーン・ホラー・ナイトなどの大規模イベントも開催される。国内外から年間を通して多くの観光客が訪れる、日本を代表するテーマパークの一つである。"},{"id":"ush","name":"Universal Studios Hollywood","type":"universal","icon":"universal_globe_hollywood.png","latitude":34.1381,"longitude":-118.3534,"officialSite":"https://www.universalstudioshollywood.com/","description":"アメリカ・カリフォルニア州ユニバーサルシティに位置する、映画スタジオとテーマパークが一体となったユニバーサル・デスティネーション。1964年7月15日に一般向けの「スタジオツアー」が開始されたことを起源とし、現在も映画やテレビ番組の撮影が行われる現役スタジオとして運営されている。名物の「スタジオツアー」では実際の撮影セットや特殊効果を体験できるほか、『スーパー・ニンテンドー・ワールド』『ウィザーディング・ワールド・オブ・ハリー・ポッター』『ジュラシック・ワールド』など人気作品をテーマとしたエリアも充実している。映画制作の歴史と最先端エンターテインメントを同時に楽しめる、世界でも類を見ないテーマパークとして知られている。"},{"id":"usf","name":"Universal Studios Florida","type":"universal","icon":"universal_globe_florida.png","latitude":28.4743,"longitude":-81.4678,"officialSite":"https://www.universalorlando.com/","description":"アメリカ・フロリダ州オーランドのユニバーサル・オーランド・リゾート内に位置するテーマパークで、1990年6月7日に開業した。当初は映画やテレビ番組制作の舞台裏を紹介するスタジオ型テーマパークとして誕生したが、その後は大規模なアトラクションや没入型エリアの拡充により、世界有数のテーマパークへと発展した。『ダイアゴン横丁』を再現した『ウィザーディング・ワールド・オブ・ハリー・ポッター』や『トランスフォーマー』『ミニオン・ランド』など人気作品をテーマとしたエリアが多数存在し、最新映像技術やライドシステムを活用したアトラクションが高い評価を受けている。"},{"id":"ioa","name":"Universal Islands of Adventure","type":"universal","icon":"pharos_lighthouse.png","latitude":28.4718,"longitude":-81.4715,"officialSite":"https://www.universalorlando.com/","description":"アメリカ・フロリダ州オーランドのユニバーサル・オーランド・リゾート内に位置するテーマパークで、1999年5月28日に開業した。冒険や伝説をテーマにした複数の島で構成されており、エントランスにはパークのシンボルである『ファロス灯台』が建つ。『ウィザーディング・ワールド・オブ・ハリー・ポッター ホグズミード』『ジュラシック・パーク』『マーベル・スーパー・ヒーロー・アイランド』など世界的人気作品をテーマとしたエリアを有し、『ハグリッド・マジカル・クリーチャー・モーターバイク・アドベンチャー』や『ジュラシック・ワールド・ベロシコースター』など高評価のアトラクションが揃う。スリルと冒険を重視したユニバーサルを代表するテーマパークである。"},{"id":"uss","name":"Universal Studios Singapore","type":"universal","icon":"universal_globe_singapore.png","latitude":1.254,"longitude":103.8238,"officialSite":"https://www.rwsentosa.com/en/attractions/universal-studios-singapore","description":"シンガポール・セントーサ島のリゾート・ワールド・セントーサ内に位置する、東南アジア唯一のユニバーサル・スタジオ。2010年3月18日に開業し、ハリウッド、ニューヨーク、古代エジプト、ロストワールド、遠い遠い国など7つのテーマゾーンで構成されている。『トランスフォーマー・ザ・ライド』『リベンジ・オブ・ザ・マミー』『Battlestar Galactica』など人気アトラクションを備え、コンパクトながら高い完成度を誇るテーマパークとして知られる。熱帯リゾートならではの開放的な雰囲気と映画の世界を融合させた施設として、アジア各国から多くの旅行者が訪れている。"},{"id":"ubr","name":"Universal Studios Beijing","type":"universal","icon":"universal_globe_beijing.png","latitude":39.853,"longitude":116.673,"officialSite":"https://www.universalbeijingresort.com/","description":"中国・北京市通州区のUniversal Beijing Resort内に位置するテーマパーク。2021年9月20日に開業し、中国本土初のユニバーサル・スタジオとして誕生した。『トランスフォーマー：メトロベース』や『カンフー・パンダ・ランド・オブ・オーサムネス』など、中国で初登場となるオリジナルエリアを備え、映画の世界を最先端技術で体験できるアトラクションやショーが充実している。中国文化を取り入れた演出やスケールの大きな街並みも特徴であり、アジアを代表する最新世代のユニバーサル・スタジオとして、世界中から多くの来園者を集めている。"}];
+let PARKS=[];const CL=[];
+const PIN=$('pins'),CARD=$('card');
+const col=p=>(TYPES[p.type]||TYPES.default)[0];
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),4500);}
+function fallback(im,p){const sp=document.createElement('span');sp.textContent=(p.name||'?')[0];im.replaceWith(sp);}
+function setParks(list){
+  closeCard();PIN.innerHTML='';CL.length=0;
+  PARKS=(Array.isArray(list)?list:[]).filter(p=>isFinite(p.latitude)&&isFinite(p.longitude));
+  spread(PARKS);
+  PARKS.forEach((p,i)=>{
+    const w=document.createElement('div');w.className='pk';
+    w.style.setProperty('--c',col(p));w.style.setProperty('--d',(1.2+i*0.08)+'s');
+    const b=document.createElement('button');b.title=p.name||'';
+    const im=new Image();im.alt='';im.onerror=()=>fallback(im,p);
+    b.appendChild(im);if(p.icon)im.src=p.icon;else fallback(im,p);
+    const n=document.createElement('div');n.className='nm';n.textContent=p.name||'';
+    b.onclick=()=>openCard(p);
+    w.append(b,n);PIN.appendChild(w);p._el=w;
+  });
+  draw();
+}
+function spread(list){ // 近すぎる座標を表示用に最小約1.1kmまで押し広げる（カードの座標は元のまま）
+  const D=1.8e-4;
+  list.forEach(p=>{p._X=(p.longitude-L0)*R;p._Y=my(p.latitude);});
+  for(let it=0;it<80;it++){
+    let moved=false;
+    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+      const a=list[i],b=list[j];let dx=b._X-a._X,dy=b._Y-a._Y,d=Math.hypot(dx,dy);
+      if(d>=D)continue;
+      if(d<1e-9){const an=i*2.4+j;dx=Math.cos(an);dy=Math.sin(an);d=0;}else{dx/=d;dy/=d;}
+      const m=(D-d)/2;a._X-=dx*m;a._Y-=dy*m;b._X+=dx*m;b._Y+=dy*m;moved=true;
+    }
+    if(!moved)break;
+  }
+  list.forEach(p=>{p._lon=p._X/R+L0;p._lat=(2*Math.atan(Math.exp(p._Y))-Math.PI/2)/R;});
+}
+function mkCluster(){
+  const w=document.createElement('div');w.className='cl';
+  const b=document.createElement('button');b.onclick=()=>openCluster(w._c);
+  w.appendChild(b);PIN.appendChild(w);return w;
+}
+const wrapX=v=>((v+Math.PI)%TAU+TAU)%TAU-Math.PI;
+function openCluster(c){
+  const r0=(c.m[0]._lon-L0)*R;
+  const xs=c.m.map(q=>r0+wrapX((q._lon-L0)*R-r0)),ys=c.m.map(q=>my(q._lat));
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const ts=Math.min(maxS,Math.max(s*1.6,0.4*Math.min(W,H)/Math.max(x1-x0,y1-y0,1e-9)));
+  flyTo({longitude:(x0+x1)/2/R+L0,latitude:(2*Math.atan(Math.exp((y0+y1)/2))-Math.PI/2)/R},ts);
+}
+function fitZoom(p){ // 一番近い隣のパークと重ならなくなるズーム量
+  const X=(p._lon-L0)*R,Y=my(p._lat);let dm=1e9;
+  for(const q of PARKS){if(q===p)continue;const d=Math.hypot(wrapX((q._lon-L0)*R-X),my(q._lat)-Y);if(d>1e-7&&d<dm)dm=d;}
+  return Math.min(maxS,Math.max(s,minS*30,48/dm));
+}
+function openCard(p){
+  PARKS.forEach(q=>q._el.classList.toggle('on',q===p));
+  CARD.style.setProperty('--c',col(p));
+  $('cn').textContent=p.name||'';
+  $('ct').textContent=(TYPES[p.type]||[0,p.type||TYPES.default[1]])[1];
+  $('cd').textContent=p.description||'';$('cd').scrollTop=0;
+  const im=$('ci');im.style.display='';im.onerror=()=>{im.style.display='none';};im.src=p.icon||'';
+  const l=$('cl'),ok=/^https?:\/\//.test(p.officialSite||'');
+  l.style.display=ok?'':'none';if(ok)l.href=p.officialSite;
+  $('cc').textContent=`${(+p.latitude).toFixed(4)}°N, ${(+p.longitude).toFixed(4)}°E`;
+  CARD.classList.add('open');flyTo(p);
+}
+function closeCard(){CARD.classList.remove('open');PARKS.forEach(q=>q._el&&q._el.classList.remove('on'));}
+$('cx').onclick=closeCard;
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeCard();});
+function flyTo(p,zs){
+  cancelAnimationFrame(raf);
+  const tS=zs||fitZoom(p),tX=((p._lon??p.longitude)-L0)*R,tY=my(p._lat??p.latitude)-0.12*H/tS;
+  const sS=s,sX=X0,sY=Y0,dX=(((tX-sX)+Math.PI)%TAU+TAU)%TAU-Math.PI,t0=performance.now();
+  (function step(now){
+    const u=Math.min(1,(now-t0)/1100),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    s=sS*Math.pow(tS/sS,e);X0=sX+dX*e;Y0=sY+(tY-sY)*e;clampView();draw();
+    if(u<1)raf=requestAnimationFrame(step);
+  })(t0);
+}
+window.addEventListener('resize',resize);
+resize();
+setParks(PARKS_DATA);
+</script>
+</body>
+</html>
